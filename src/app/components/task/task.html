@@ -1,0 +1,17 @@
+<div class="flex items-center justify-between p-4 bg-white rounded-lg shadow group">
+  <label class="inline-flex grow justify-end flex-row-reverse items-center gap-4 has-checked:line-through has-checked:text-gray-400">
+    <input
+      type="checkbox"
+      class="hidden peer"
+      (change)="onCheckboxChange($event)"
+      [checked]="this.task().status == 'COMPLETED'"
+    />
+    {{ this.task().name }}
+    <div class="flex items-center justify-center cursor-pointer w-8 h-8 rounded-md border-gray-500 border-2 peer-checked:bg-green-400 peer-checked:border-green-400">
+      <fa-icon [icon]="checkIcon" class="text-white" size="lg" />
+    </div>
+  </label>
+  <button class="group-hover:opacity-100 opacity-0 cursor-pointer" (click)="deleteTask.emit()">
+    <fa-icon [icon]="trashIcon" class="text-gray-500" size="lg" />
+  </button>
+</div>

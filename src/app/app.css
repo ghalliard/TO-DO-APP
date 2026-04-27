@@ -1,0 +1,5 @@
+@reference "../styles.css";
+
+.task-filter{
+  @apply p-2 border-2 inline-block border-gray-300 rounded-md cursor-pointer text-gray-300 peer-checked:border-green-400 peer-checked:text-black;
+}
