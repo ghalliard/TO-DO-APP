@@ -1,9 +1,17 @@
-<section class="p-16 flex flex-col gap-4">
-  <input
-    type="text"
-    placeholder="Agregar una tarea y presiona enter" class="p-4 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-    (keydown.enter)="addTask($event.target.value); $event.target.value = ''"
-  />
+<section class="p-16 flex flex-col gap-4 max-w-xl my-0 mx-auto">
+  <label class="flex flex-col">
+    <input
+      type="text"
+      placeholder="Agrega una tarea y presiona enter" class="p-4 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+      [formControl]="this.inputNewTaskControl"
+      (keydown.enter)="this.addTask($event)"
+      (blur)="this.inputNewTaskControl.setValue('')"
+    />
+    <span class="text-xs text-red-500 opacity-0 pl-1 pt-1"
+        [ngStyle]="{ 'opacity': (this.inputNewTaskControl.touched && this.inputNewTaskControlError != 'OK') ? '1' : '0' }">
+        {{ this.inputNewTaskControlError }}
+    </span>
+  </label>
 
   <fieldset class="flex justify-evenly">
     <label>
@@ -39,4 +47,9 @@
   } @empty{
     <p class="text-gray-500 text-center">No hay tareas. ¡Agrega una nueva tarea para empezar!</p>
   }
+
+  <span class="px-2">
+    <strong>{{ this.tasks().length }}</strong>
+    <span> {{ this.tasks().length > 1 || this.tasks().length == 0 ? 'tareas' : 'tarea' }}</span>
+  </span>
 </section>
