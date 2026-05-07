@@ -1,14 +1,16 @@
 <section class="p-16 flex flex-col gap-4 max-w-xl my-0 mx-auto">
   <label class="flex flex-col">
     <input
+      name="taskAggregator"
       type="text"
-      placeholder="Agrega una tarea y presiona enter" class="p-4 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+      placeholder="Agrega una tarea y presiona enter"
+      class="p-4 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
       [formControl]="this.inputNewTaskControl"
       (keydown.enter)="this.addTask($event)"
       (blur)="this.inputNewTaskControl.setValue('')"
     />
     <span class="text-xs text-red-500 opacity-0 pl-1 pt-1"
-        [ngStyle]="{ 'opacity': (this.inputNewTaskControl.touched && this.inputNewTaskControlError != 'OK') ? '1' : '0' }">
+        [style.opacity]="(this.inputNewTaskControl.touched && this.inputNewTaskControlError != 'OK') ? '1' : '0'">
         {{ this.inputNewTaskControlError }}
     </span>
   </label>
@@ -42,10 +44,14 @@
     <app-task
       [task]="task"
       (deleteTask)="handleDeleteTask(task.id)"
-      (updateTaskStatus)="actualizarEstadoTarea($event)">
+      (updateTaskStatus)="actualizarEstadoTarea($event)"
+      (activeTaskEditing)="handleActiveTaskEditing($event)"
+      (updateTaskName)="handleUpdateTaskName($event)">
     </app-task>
   } @empty{
-    <p class="text-gray-500 text-center">No hay tareas. ¡Agrega una nueva tarea para empezar!</p>
+    @if (this.filterValue == 'ALL') {
+      <p class="text-gray-500 text-center">No hay tareas. ¡Agrega una nueva tarea para empezar!</p>
+    }
   }
 
   <span class="px-2">

@@ -1,10 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, signal } from '@angular/core';
 import { TaskComponent } from './components/task/task';
-import { Task } from './models/task.model';
+import { SendEditingTask, SendUpdateTaskName, Task } from './models/task.model';
 import { Status } from './models/status.model';
 import { SendTaskStatus } from './models/SendTaskStatus.model';
 import { AbstractControl, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { CustomValidators } from './utils/customValidators.util';
 
 @Component({
   selector: 'app-root',
@@ -18,11 +19,13 @@ export class App {
       id: 1,
       name: 'Tarea de ejemplo',
       status: Status.PENDING,
+      editing: false,
     },
     {
       id: 2,
       name: 'Tarea de ejemplo 2',
       status: Status.COMPLETED,
+      editing: false,
     }
   ]);
 
@@ -30,7 +33,7 @@ export class App {
   public taskIdCounter = this.totalTasks.length;
   public filterValue: Status | 'ALL' = 'ALL';
   public inputNewTaskControl = new FormControl('', [
-    this.validateBlankSpaces
+    CustomValidators.validateBlankSpaces
   ]);
 
   public handleDeleteTask(id: number): void {
@@ -44,6 +47,7 @@ export class App {
         id: ++this.taskIdCounter,
         name: this.inputNewTaskControl.value as string,
         status: Status.PENDING,
+        editing: false,
       }
       this.totalTasks.push(newTask);
       this.filter(this.filterValue);
@@ -79,16 +83,25 @@ export class App {
     }
   }
 
-  // form control
-  private validateBlankSpaces(control: AbstractControl): ValidationErrors | null{
-    const { value } = control;
-
-    if(value.trim().length === 0){
-      return { validate_blank_spaces: true };
-    }
-    return null;
+  public handleActiveTaskEditing(sendEditingTask: SendEditingTask){
+    const indexFinded = this.totalTasks.findIndex(task => task.id === sendEditingTask.id);
+    this.totalTasks[indexFinded].editing = sendEditingTask.editing;
+    this.tasks.update(() => this.totalTasks);
+    this.filter(this.filterValue);
   }
 
+  public handleUpdateTaskName(sendUpdateTaskName: SendUpdateTaskName){
+    const indexFinded = this.totalTasks.findIndex(task => task.id === sendUpdateTaskName.id);
+    this.totalTasks[indexFinded] = {
+      ...this.totalTasks[indexFinded],
+      name: sendUpdateTaskName.name,
+      editing: false
+    };
+    this.tasks.update(() => this.totalTasks);
+    this.filter(this.filterValue);
+  }
+
+  // form control
   get inputNewTaskControlError(): string {
     const { value } = this.inputNewTaskControl;
     if(value != '' && this.inputNewTaskControl.hasError('validate_blank_spaces')){

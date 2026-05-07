@@ -1,5 +1,11 @@
-<div class="flex items-center justify-between p-4 bg-white rounded-lg shadow group">
-  <label class="inline-flex grow justify-end flex-row-reverse items-center gap-4 has-checked:line-through has-checked:text-gray-400">
+<div class="flex items-center justify-between p-4 bg-white rounded-lg shadow group gap-1">
+  <label
+    class="inline-flex justify-end flex-row-reverse items-center gap-4 has-checked:line-through has-checked:text-gray-400"
+    [ngClass]="{
+      'opacity-100 h-auto w-auto grow' : !this.task().editing,
+      'w-0 opacity-0 h-0': this.task().editing
+    }"
+    >
     <input
       type="checkbox"
       class="hidden peer"
@@ -11,7 +17,37 @@
       <fa-icon [icon]="checkIcon" class="text-white" size="lg" />
     </div>
   </label>
-  <button class="group-hover:opacity-100 opacity-0 cursor-pointer" (click)="deleteTask.emit()">
-    <fa-icon [icon]="trashIcon" class="text-gray-500" size="lg" />
-  </button>
+
+  <label [ngClass]="{
+    'grow opacity-100 w-auto h-auto' : this.task().editing,
+    'w-0 opacity-0 h-0': !this.task().editing
+  }">
+    <input
+      type="text"
+      class="w-full p-1 focus:outline-none focus:border-2 focus:rounded-md"
+      [ngClass]="{
+        'focus:border-blue-500' : this.taskNameControl.valid,
+        'focus:border-red-400' : !this.taskNameControl.valid
+      }"
+      [formControl]="this.taskNameControl"
+      (blur)="this.activeTaskEditing.emit({ id: this.task().id, editing: false })"
+      (keydown.enter)="this.onUpdateTaskName()"
+      #taskNameInput
+    >
+  </label>
+
+  <div class="flex gap-2">
+    @if (this.task().status !== 'COMPLETED') {
+      <button
+        class="cursor-pointer"
+        (click)="this.activeTaskEditing.emit({ id: this.task().id, editing: true }); taskNameInput.focus()"
+        [style.display]="this.task().editing ? 'none' : 'block'">
+        <fa-icon [icon]="editIcon" class="text-gray-500" size="lg" />
+      </button>
+    }
+
+    <button class="cursor-pointer group-hover:opacity-100 opacity-0" (click)="deleteTask.emit()">
+      <fa-icon [icon]="trashIcon" class="text-gray-500" size="lg" />
+    </button>
+  </div>
 </div>
