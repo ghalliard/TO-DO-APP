@@ -1,10 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { Component, computed, effect, inject, Injector, OnInit, signal } from '@angular/core';
 import { TaskComponent } from './components/task/task';
 import { SendEditingTask, SendUpdateTaskName, Task } from './models/task.model';
 import { Status } from './models/status.model';
 import { SendTaskStatus } from './models/SendTaskStatus.model';
-import { AbstractControl, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { CustomValidators } from './utils/customValidators.util';
 
 @Component({
@@ -13,7 +13,7 @@ import { CustomValidators } from './utils/customValidators.util';
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App {
+export class App implements OnInit {
   public tasks = signal<Task[]>([
     {
       id: 1,
@@ -28,17 +28,51 @@ export class App {
       editing: false,
     }
   ]);
-
-  public totalTasks: Task[] = this.tasks();
-  public taskIdCounter = this.totalTasks.length;
-  public filterValue: Status | 'ALL' = 'ALL';
+  private taskIdCounter = 2;
+  public filterValue = signal<Status | 'ALL'>('ALL');
   public inputNewTaskControl = new FormControl('', [
     CustomValidators.validateBlankSpaces
   ]);
+  private injector = inject(Injector);
+
+  constructor(){
+    const currentIndex = localStorage.getItem("index");
+    if (currentIndex) this.taskIdCounter = parseInt(currentIndex);
+    else localStorage.setItem("index", this.taskIdCounter.toString());
+  }
+
+  ngOnInit(){
+    console.log('ngOnInit');
+    const savedTasks = localStorage.getItem("tasks");
+    if (savedTasks) {
+      const parsedSavedTasks: Task[] = JSON.parse(savedTasks);
+      this.tasks.set(parsedSavedTasks);
+    } else {
+      localStorage.setItem('tasks', JSON.stringify(this.tasks()));
+    }
+
+    effect(() => {
+      const currentTasks = this.tasks();
+      console.log("RUN");
+      localStorage.setItem("tasks", JSON.stringify(currentTasks));
+    }, { injector: this.injector });
+  }
+
+  public tasksByFilter = computed<Task[]>(() => {
+    const currentFilter = this.filterValue();
+    const currentTasks = this.tasks();
+
+    const tasksFiltered: Record<Status | 'ALL', () => Task[]> = {
+      [Status.COMPLETED]: () => currentTasks.filter(task => task.status === Status.COMPLETED),
+      [Status.PENDING]: () => currentTasks.filter(task => task.status === Status.PENDING),
+      ['ALL']: () => currentTasks
+    };
+
+    return tasksFiltered[currentFilter]();
+  });
 
   public handleDeleteTask(id: number): void {
-    this.totalTasks = [...this.totalTasks.filter(task => task.id !== id)];
-    this.filter(this.filterValue);
+    this.tasks.update((currentTasks) => [...currentTasks.filter(task => task.id !== id)]);
   }
 
   public addTask($event: Event): void {
@@ -49,8 +83,11 @@ export class App {
         status: Status.PENDING,
         editing: false,
       }
-      this.totalTasks.push(newTask);
-      this.filter(this.filterValue);
+      this.tasks.update((currentTasks) => {
+        currentTasks.push(newTask);
+        return [...currentTasks];
+      });
+      localStorage.setItem("index", this.taskIdCounter.toString());
     }
     this.inputNewTaskControl.setValue('');
     ($event.target as HTMLInputElement).blur();
@@ -58,47 +95,40 @@ export class App {
 
   public actualizarEstadoTarea(sendTaskStatus: SendTaskStatus): void {
     const { id, isChecked } = sendTaskStatus;
-    const indexFinded = this.totalTasks.findIndex(task => task.id === id);
-    this.totalTasks[indexFinded].status = isChecked ? Status.COMPLETED : Status.PENDING;
-    this.tasks.update(() => this.totalTasks);
-    this.filter(this.filterValue);
+    this.tasks.update((currentTasks) => {
+      const index = currentTasks.findIndex(task => task.id === id);
+      currentTasks[index].status = isChecked ? Status.COMPLETED : Status.PENDING;
+      return [...currentTasks];
+    });
   }
 
   // filtro de tareas
   public filterTasks(event: Event): void {
-    this.filterValue = ((event.target as HTMLInputElement).value) as Status;
-    this.filter(this.filterValue);
-  }
-
-  public filter(status: Status | 'ALL'): void {
-    switch (status) {
-      case Status.PENDING:
-        this.tasks.update(() => this.totalTasks.filter(task => task.status === Status.PENDING));
-        break;
-      case Status.COMPLETED:
-        this.tasks.update(() => this.totalTasks.filter(task => task.status === Status.COMPLETED));
-        break;
-      default:
-        this.tasks.update(() => this.totalTasks);
-    }
+    const currentFilter = ((event.target as HTMLInputElement).value) as Status;
+    this.filterValue.set(currentFilter);
   }
 
   public handleActiveTaskEditing(sendEditingTask: SendEditingTask){
-    const indexFinded = this.totalTasks.findIndex(task => task.id === sendEditingTask.id);
-    this.totalTasks[indexFinded].editing = sendEditingTask.editing;
-    this.tasks.update(() => this.totalTasks);
-    this.filter(this.filterValue);
+    const { id, editing } = sendEditingTask;
+    this.tasks.update((currentTasks) => {
+      const index = currentTasks.findIndex(task => task.id === id);
+      currentTasks[index].editing = editing;
+      return [...currentTasks];
+    });
   }
 
   public handleUpdateTaskName(sendUpdateTaskName: SendUpdateTaskName){
-    const indexFinded = this.totalTasks.findIndex(task => task.id === sendUpdateTaskName.id);
-    this.totalTasks[indexFinded] = {
-      ...this.totalTasks[indexFinded],
-      name: sendUpdateTaskName.name,
-      editing: false
-    };
-    this.tasks.update(() => this.totalTasks);
-    this.filter(this.filterValue);
+    const { id, name } = sendUpdateTaskName;
+
+    this.tasks.update((currentTasks) => {
+      const indexFinded = currentTasks.findIndex(task => task.id === id);
+      currentTasks[indexFinded] = {
+        ...currentTasks[indexFinded],
+        name,
+        editing: false
+      };
+      return [...currentTasks];
+    });
   }
 
   // form control

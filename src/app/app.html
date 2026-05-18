@@ -40,7 +40,7 @@
     </label>
   </fieldset>
 
-  @for(task of tasks(); track task.id){
+  @for(task of this.tasksByFilter(); track task.id){
     <app-task
       [task]="task"
       (deleteTask)="handleDeleteTask(task.id)"
@@ -49,13 +49,13 @@
       (updateTaskName)="handleUpdateTaskName($event)">
     </app-task>
   } @empty{
-    @if (this.filterValue == 'ALL') {
+    @if (this.filterValue() == 'ALL') {
       <p class="text-gray-500 text-center">No hay tareas. ¡Agrega una nueva tarea para empezar!</p>
     }
   }
 
   <span class="px-2">
-    <strong>{{ this.tasks().length }}</strong>
-    <span> {{ this.tasks().length > 1 || this.tasks().length == 0 ? 'tareas' : 'tarea' }}</span>
+    <strong>{{ this.tasksByFilter().length }}</strong>
+    <span> {{ this.tasksByFilter().length > 1 || this.tasks().length == 0 ? 'tareas' : 'tarea' }}</span>
   </span>
 </section>
